@@ -1,19 +1,39 @@
+
+/* Main community matrix dashboard */
 .matrix-dashboard-layout {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
     width: 100%;
 }
 
+/* Matrix and community details */
 .matrix-dashboard-top {
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 20px;
+    gap: 16px;
     align-items: stretch;
 }
 
-@media (max-width: 900px) {
+/* Prevent charts from overflowing */
+.matrix-dashboard-top > div {
+    min-width: 0;
+}
+
+/* Responsive layout */
+@media (max-width: 1000px) {
     .matrix-dashboard-top {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+    .matrix-dashboard-layout {
+        gap: 12px;
+    }
+
+    .matrix-dashboard-top {
+        gap: 12px;
     }
 }

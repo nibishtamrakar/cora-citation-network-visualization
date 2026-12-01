@@ -198,6 +198,7 @@ def update_matrix(mode):
     fig.update_layout(
         title="Cora Citation Network — Community Matrix",
         template="plotly_white",
+        autosize=True,
 
         xaxis=dict(
             title="Community",
@@ -213,13 +214,13 @@ def update_matrix(mode):
         ),
 
         margin=dict(
-            l=120,
-            r=80,
-            t=80,
-            b=150
+            l=90,
+            r=25,
+            t=55,
+            b=110
         ),
 
-        height=750
+        height=640
     )
 
     return fig, description

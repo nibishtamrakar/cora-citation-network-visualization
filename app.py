@@ -67,9 +67,11 @@ app.layout = html.Div([
     )
 
 ], style={
-    "maxWidth": "1400px",
+    "maxWidth": "1800px",
+    "width": "100%",
     "margin": "auto",
-    "padding": "30px",
+    "padding": "16px 20px",
+    "boxSizing": "border-box",
     "fontFamily": "Arial, sans-serif"
 })
 
@@ -144,8 +146,9 @@ def display_tab(tab):
             "backgroundColor": "#FFFFFF",
             "border": "1px solid #E2E8F0",
             "borderRadius": "12px",
-            "padding": "20px",
-            "minWidth": "0"
+            "padding": "12px",
+            "minWidth": "0",
+            "boxSizing": "border-box"
         }
 
         return html.Div([
@@ -195,7 +198,7 @@ def display_tab(tab):
                     dcc.Graph(
                         id="community-matrix",
                         style={
-                            "height": "590px",
+                            "height": "650px",
                             "width": "100%"
                         },
                         config={"responsive": True}
