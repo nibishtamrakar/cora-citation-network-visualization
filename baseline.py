@@ -81,10 +81,13 @@ def create_baseline():
         margin=dict(l=20, r=20, t=60, b=20)
     )
 
-    fig.write_html("baseline.html", auto_open=True)
+    # fig.write_html("baseline.html", auto_open=True)
 
-    print("Baseline visualization created: baseline.html")
+    # print("Baseline visualization created: baseline.html")
+    return fig
 
 
 if __name__ == "__main__":
-    create_baseline()
+    fig = create_baseline()
+    fig.write_html("baseline.html", auto_open=True)
+    print("Baseline visualization created: baseline.html")

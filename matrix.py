@@ -5,87 +5,29 @@ import plotly.graph_objects as go
 from dash import Dash, dcc, html, Input, Output
 from dash.exceptions import PreventUpdate
 
-from communities import detect_communities, analyze_communities
+from matrix_data import load_matrix_data
 
 
 # ============================================================
 # 1. LOAD NETWORK AND COMMUNITY DATA
 # ============================================================
 
-G, communities = detect_communities()
+# Load preprocessed community matrix data
+data = load_matrix_data()
 
-community_info = analyze_communities(
-    G,
-    communities,
-    top_n=10
-)
-
-# Select the 10 largest communities
-top_communities = sorted(
-    communities,
-    key=len,
-    reverse=True
-)[:10]
+G = data["graph"]
+top_communities = data["communities"]
+community_info = data["community_info"]
+matrix = data["matrix"]
+labels = data["labels"]
+hover_data = data["hover_data"]
 
 n = len(top_communities)
 
-# Map papers to their community index
-community_map = {}
-
-for index, community in enumerate(top_communities):
-    for paper_id in community:
-        community_map[paper_id] = index
-
 
 # ============================================================
-# 2. BUILD COMMUNITY ADJACENCY MATRIX
+# 2. MATRIX DATA IS PROVIDED BY matrix_data.py
 # ============================================================
-
-matrix = np.zeros((n, n), dtype=int)
-
-for source, target in G.edges():
-
-    source_group = community_map.get(source)
-    target_group = community_map.get(target)
-
-    if source_group is None or target_group is None:
-        continue
-
-    if source_group == target_group:
-        matrix[source_group, target_group] += 1
-    else:
-        matrix[source_group, target_group] += 1
-        matrix[target_group, source_group] += 1
-
-
-# Community labels
-labels = [
-    f"C{info['community_id']} ({info['size']} papers)"
-    for info in community_info
-]
-
-# Community hover information
-community_details = [
-    (
-        f"Community {info['community_id']}<br>"
-        f"Dominant category: "
-        f"{info['dominant_category'].replace('_', ' ')}<br>"
-        f"Dominance: {info['dominant_percentage']:.1f}%<br>"
-        f"Total papers: {info['size']}"
-    )
-    for info in community_info
-]
-
-# Tooltip data for every matrix cell
-hover_data = [
-    [
-        f"Row community:<br>{community_details[i]}<br><br>"
-        f"Column community:<br>{community_details[j]}"
-        for j in range(n)
-    ]
-    for i in range(n)
-]
-
 
 # ============================================================
 # 3. CREATE DASH APPLICATION

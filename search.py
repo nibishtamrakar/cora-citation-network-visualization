@@ -73,11 +73,11 @@ app.layout = html.Div(
 
 
 # Update the visualization when a paper is selected
-@app.callback(
-    Output("citation-network", "figure"),
-    Output("paper-info", "children"),
-    Input("paper-dropdown", "value")
-)
+# @app.callback(
+#     Output("citation-network", "figure"),
+#     Output("paper-info", "children"),
+#     Input("paper-dropdown", "value")
+# )
 def update_network(paper_id):
 
     if paper_id not in G:

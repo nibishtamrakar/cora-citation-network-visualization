@@ -1,0 +1,19 @@
+.matrix-dashboard-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.matrix-dashboard-top {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 20px;
+    align-items: stretch;
+}
+
+@media (max-width: 900px) {
+    .matrix-dashboard-top {
+        grid-template-columns: 1fr;
+    }
+}
