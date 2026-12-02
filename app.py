@@ -20,6 +20,8 @@ app = Dash(
     __name__,
     suppress_callback_exceptions=True
 )
+# Expose the underlying Flask server for Vercel
+server = app.server
 
 # Calculate the baseline visualization once
 baseline_fig = create_baseline()

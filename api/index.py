@@ -1,9 +1,8 @@
+
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from app import app as dash_app
-
-app = dash_app.server
+from app import server as app
