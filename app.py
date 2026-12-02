@@ -5,6 +5,7 @@ from dash.exceptions import PreventUpdate
 
 from baseline import create_baseline
 from search import update_network, G as search_graph
+from linked_network import create_linked_network
 
 from matrix import (
     update_matrix,
@@ -36,13 +37,16 @@ app.layout = html.Div([
         "Exploring network readability through interactive "
         "citation network visualizations."
     ),
-
     # Navigation tabs
     dcc.Tabs(
         id="main-tabs",
         value="baseline",
         children=[
-
+            dcc.Tab(
+                label="Research Overview",
+                value="overview"
+            ),
+            
             dcc.Tab(
                 label="Baseline Network",
                 value="baseline"
@@ -82,8 +86,123 @@ app.layout = html.Div([
     Input("main-tabs", "value")
 )
 def display_tab(tab):
+    
+    if tab == "overview":
+        return html.Div([
 
-    if tab == "baseline":
+            html.H2("Research Overview"),
+
+            html.H3("Research Problem"),
+
+            html.P(
+                "Scientific citation networks contain thousands "
+                "of interconnected publications. Traditional "
+                "node-link diagrams can become difficult to "
+                "interpret because overlapping nodes and edges "
+                "obscure important relationships."
+            ),
+
+            html.H3("Research Question"),
+
+            html.P(
+                "How do interactive highlighting and "
+                "community-based matrix representations "
+                "affect users' ability to explore "
+                "scientific citation networks?"
+            ),
+
+            html.H3("Dataset: Cora Citation Network"),
+
+            html.Div([
+
+                html.Div([
+                    html.H2("2,708"),
+                    html.P("Scientific Papers")
+                ], className="overview-stat"),
+
+                html.Div([
+                    html.H2("5,278"),
+                    html.P("Unique Citation Links")
+                ], className="overview-stat"),
+
+                html.Div([
+                    html.H2("7"),
+                    html.P("Research Categories")
+                ], className="overview-stat"),
+
+                html.Div([
+                    html.H2("105"),
+                    html.P("Detected Communities")
+                ], className="overview-stat")
+
+            ], className="overview-stats"),
+
+            html.H3("Visualization Approaches"),
+
+            html.Div([
+
+                html.Div([
+                    html.H4("1. Baseline Network"),
+                    html.P(
+                        "A traditional force-directed node-link "
+                        "diagram showing publications and "
+                        "their citation relationships."
+                    )
+                ], className="overview-card"),
+
+                html.Div([
+                    html.H4("2. Interactive Network"),
+                    html.P(
+                        "Supports paper search, node selection, "
+                        "and neighborhood highlighting to "
+                        "focus on specific relationships."
+                    )
+                ], className="overview-card"),
+
+                html.Div([
+                    html.H4("3. Community Matrix"),
+                    html.P(
+                        "Aggregates citation links between "
+                        "detected communities and allows "
+                        "users to compare their research "
+                        "category distributions."
+                    )
+                ], className="overview-card")
+
+            ], className="overview-views"),
+
+            html.H3("Evaluation Plan"),
+
+            html.P(
+                "We will evaluate the visualizations through "
+                "a small user study measuring task accuracy, "
+                "completion time, and perceived difficulty. "
+                "Tasks will be selected to match the "
+                "information available in each view."
+            ),
+
+            html.H3("Expected Contribution"),
+
+            html.P(
+                "The project aims to identify which "
+                "visualization approaches better support "
+                "specific citation-network exploration tasks "
+                "and examine the trade-offs between "
+                "visual clutter reduction and preservation "
+                "of network information."
+            ),
+
+            html.P(
+                "Note: The matrix displays the 10 largest "
+                "Louvain communities, covering 1,745 of "
+                "2,708 papers. It summarizes community-level "
+                "relationships rather than individual citations.",
+                className="overview-note"
+            )
+
+        ], className="research-overview")
+
+    elif tab == "baseline":
         return html.Div([
             html.H2("Baseline Citation Network"),
 
@@ -137,7 +256,6 @@ def display_tab(tab):
                 style={"height": "750px"}
             )
         ])
-
 
     elif tab == "matrix":
 
@@ -250,6 +368,29 @@ def display_tab(tab):
 
             ], className="matrix-dashboard-top"),
 
+            # SELECTED COMMUNITY NETWORK
+            html.Div([
+
+                html.H3("Selected Community Network"),
+
+                html.P(
+                    "Click a cell in the matrix to visualize "
+                    "the papers and citation links belonging "
+                    "to the selected communities."
+                ),
+
+                dcc.Graph(
+                    id="matrix-linked-network",
+                    style={
+                        "height": "560px",
+                        "width": "100%",
+                        "minWidth": "0"
+                    },
+                    config={"responsive": True}
+                )
+
+            ], style=card_style),
+
             # BOTTOM ROW: COMMUNITY COMPARISON
             html.Div([
 
@@ -276,6 +417,7 @@ def display_tab(tab):
     return html.Div("Select a visualization.")
 
 
+
 @app.callback(
     Output("citation-network", "figure"),
     Output("paper-info", "children"),
@@ -283,6 +425,7 @@ def display_tab(tab):
 )
 def update_interactive_network(paper_id):
     return update_network(paper_id)
+
 
 
 @app.callback(
@@ -365,6 +508,36 @@ def update_dashboard_community_details(community_id):
 )
 def update_dashboard_comparison(click_data):
     return compare_communities(click_data)
+
+
+@app.callback(
+    Output("matrix-linked-network", "figure"),
+    Input("community-matrix", "clickData")
+)
+def update_matrix_network(click_data):
+
+    # Initially display Community 4 and Community 7
+    if not click_data:
+        return create_linked_network(4, 7)
+
+    point = click_data["points"][0]
+
+    row_label = point.get("y")
+    col_label = point.get("x")
+
+    labels = matrix_data["labels"]
+
+    if row_label not in labels or col_label not in labels:
+        raise PreventUpdate
+
+    community_a = labels.index(row_label) + 1
+    community_b = labels.index(col_label) + 1
+
+    return create_linked_network(
+        community_a,
+        community_b
+    )
+
 
 
 
