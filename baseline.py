@@ -3,17 +3,15 @@ import networkx as nx
 import plotly.graph_objects as go
 
 from network import build_network
+from layout import load_positions
 
+positions = load_positions()
 
 def create_baseline():
     G = build_network()
 
     # Force-directed layout
-    positions = nx.spring_layout(
-        G,
-        seed=42,
-        iterations=50
-    )
+    positions = load_positions()
 
     # Prepare edge coordinates
     edge_x = []

@@ -3,7 +3,7 @@ import networkx as nx
 import plotly.graph_objects as go
 
 from matrix_data import load_matrix_data
-
+from layout import load_positions
 
 # Load the same graph and communities used by the matrix
 data = load_matrix_data()
@@ -12,11 +12,7 @@ G = data["graph"]
 communities = data["communities"]
 
 # Fixed layout for all linked selections
-positions = nx.spring_layout(
-    G,
-    seed=42,
-    iterations=50
-)
+positions = load_positions()
 
 
 def create_linked_network(community_a, community_b):

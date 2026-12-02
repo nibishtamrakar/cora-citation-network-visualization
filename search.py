@@ -6,17 +6,13 @@ from dash import Dash, dcc, html, Input, Output, State
 from dash.exceptions import PreventUpdate
 
 from network import build_network
-
+from layout import load_positions
 
 # Load the network once
 G = build_network()
 
 # Calculate positions once so the layout stays consistent
-positions = nx.spring_layout(
-    G,
-    seed=42,
-    iterations=50
-)
+positions = load_positions()
 
 # Create the Dash application
 app = Dash(__name__)
