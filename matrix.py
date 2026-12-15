@@ -61,11 +61,11 @@ app.layout = html.Div(
                     "value": "full"
                 },
                 {
-                    "label": "Between-Community Connections",
+                    "label": "Between Communities",
                     "value": "between"
                 }
             ],
-            value="full",
+            value="between",
             inline=True,
             style={"margin": "15px 0"}
         ),
@@ -158,7 +158,7 @@ app.layout = html.Div(
 )
 def update_matrix(mode):
 
-    display_matrix = matrix.astype(float).copy()
+    display_matrix = matrix.astype(float)
 
     if mode == "between":
 
@@ -177,6 +177,12 @@ def update_matrix(mode):
             "connections within communities."
         )
 
+    scale_max = int(np.nanmax(display_matrix))
+    description += (
+        f" Color scale: 0–{scale_max} citation links per cell. "
+        "Hover over a cell for its exact count."
+    )
+
     fig = go.Figure(
         data=go.Heatmap(
             z=display_matrix,
@@ -184,12 +190,16 @@ def update_matrix(mode):
             y=labels,
             customdata=hover_data,
             colorscale="Blues",
+            zmin=0,
+            zmax=scale_max,
+            hoverongaps=False,
             colorbar=dict(
-                title="Citation Links"
+                title=dict(text="Citation links", side="top"),
+                tickformat="d"
             ),
             hovertemplate=(
                 "%{customdata}<br><br>"
-                "Citation links: %{z}"
+                "Citation links: %{z:.0f}"
                 "<extra></extra>"
             )
         )
@@ -396,131 +406,55 @@ def compare_communities(click_data):
     # Actual number of links between these communities
     link_count = int(matrix[row_index, col_index])
 
-    # Build the category breakdown chart for one community
-    def make_category_chart(info):
+    categories = sorted({attributes["category"] for _, attributes in G.nodes(data=True)})
+    category_labels = [category.replace("_", " ") for category in categories]
 
-        category_counts = sorted(
-            info["category_distribution"].items(),
-            key=lambda item: item[1],
-            reverse=True
+    selected = [(row_info, "#0072B2")]
+    if row_index == col_index:
+        heading = f"Community {row_index + 1}"
+        relationship = f"{link_count} internal citation links within {heading}."
+    else:
+        selected.append((col_info, "#00805E"))
+        heading = f"Community {row_index + 1} vs. Community {col_index + 1}"
+        relationship = (
+            f"{link_count} citation links connect "
+            f"Community {row_index + 1} and Community {col_index + 1}."
         )
 
-        categories = [
-            category.replace("_", " ")
-            for category, count in category_counts
-        ]
-
-        counts = [
-            count
-            for category, count in category_counts
-        ]
-
-        fig = go.Figure(
-            go.Bar(
-                x=counts,
-                y=categories,
-                orientation="h",
-                marker_color="#3498DB",
-                text=counts,
-                textposition="outside"
+    figure = go.Figure()
+    for info, color in selected:
+        community = f"C{info['community_id']}"
+        size = info["size"]
+        counts = [info["category_distribution"].get(category, 0) for category in categories]
+        figure.add_bar(
+            name=f"{community} ({size} papers)",
+            x=[count / size for count in counts],
+            y=category_labels,
+            orientation="h",
+            marker_color=color,
+            customdata=counts,
+            hovertemplate=(
+                f"{community} · %{{y}}<br>"
+                f"%{{customdata}} of {size} papers (%{{x:.1%}})<extra></extra>"
             )
         )
 
-        fig.update_layout(
-            title=f"Community {info['community_id']}",
-            template="plotly_white",
-            xaxis=dict(title="Number of Papers"),
-            yaxis=dict(
-                autorange="reversed",
-                title=""
-            ),
-            margin=dict(
-                l=170,
-                r=40,
-                t=60,
-                b=60
-            ),
-            height=380
-        )
+    figure.update_layout(
+        barmode="group",
+        template="plotly_white",
+        xaxis=dict(title="Share of papers in each community", range=[0, 1], tickformat=".0%"),
+        yaxis=dict(autorange="reversed", categoryorder="array", categoryarray=category_labels, automargin=True),
+        legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom"),
+        showlegend=True,
+        margin=dict(l=12, r=20, t=50, b=55),
+        height=400
+    )
 
-        return fig
-
-    # Helper function for community summary
-    def make_summary(info):
-
-        dominant = info["dominant_category"].replace(
-            "_", " "
-        )
-
-        return html.Div(
-            [
-                html.H3(
-                    f"Community {info['community_id']}"
-                ),
-                html.P(f"Total Papers: {info['size']}"),
-                html.P(
-                    f"Dominant Category: {dominant}"
-                ),
-                html.P(
-                    "Dominant Percentage: "
-                    f"{info['dominant_percentage']:.1f}%"
-                ),
-                dcc.Graph(
-                    figure=make_category_chart(info),
-                    config={"displayModeBar": False}
-                )
-            ],
-            style={
-                "flex": "1",
-                "minWidth": "350px",
-                "padding": "15px",
-                "border": "1px solid #ddd",
-                "borderRadius": "8px"
-            }
-        )
-
-    # Explain the selected connection
-    if row_index == col_index:
-        relationship = (
-            f"{link_count} internal citation links "
-            f"within Community {row_index + 1}."
-        )
-    else:
-        relationship = (
-            f"{link_count} citation links connect "
-            f"Community {row_index + 1} "
-            f"and Community {col_index + 1}."
-        )
-
-    comparison = html.Div([
-
-        html.H3(
-            f"Community {row_index + 1} "
-            f"vs. Community {col_index + 1}"
-        ),
-
-        html.P(
-            relationship,
-            style={
-                "fontSize": "18px",
-                "fontWeight": "bold"
-            }
-        ),
-
-        html.Div(
-            [
-                make_summary(row_info),
-                make_summary(col_info)
-            ],
-            style={
-                "display": "flex",
-                "gap": "20px",
-                "flexWrap": "wrap"
-            }
-        )
+    return html.Div([
+        html.H3(heading),
+        html.P(relationship),
+        dcc.Graph(figure=figure, config={"displayModeBar": False, "responsive": True})
     ])
-
-    return comparison
 
 
 # ============================================================

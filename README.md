@@ -1,95 +1,71 @@
 # Cora Citation Network Explorer
 
-A Dash/Plotly application for exploring the Cora scientific citation network. The project compares a baseline force-directed network with interactive paper search and community-level matrix views.
+An interactive dashboard for exploring citation links among **2,708 machine-learning publications**. Search for a paper, compare two layouts of its citation neighborhood, or use the community matrix to trace a connection back to individual publications.
 
-## Features
+The dashboard uses Python, Dash, Plotly, and NetworkX. The Cora data, available paper metadata, and precomputed graph positions are bundled with the project.
 
-- **Research Overview**: summarizes the dataset, research question, and evaluation plan.
-- **Baseline Network**: displays all Cora publications and citation relationships in a force-directed node-link diagram.
-- **Interactive Network**: searches for a paper, highlights its immediate neighbors, and shows paper details.
-- **Community Matrix**: compares the 10 largest Louvain communities in full-matrix or between-community mode.
-- **Community Details**: shows community size, dominant category, category distribution, and linked papers.
+## Quick start
 
-## Dataset
-
-The application uses the Cora `cora.content` and `cora.cites` files in `data/`.
-
-- `cora.content`: paper ID, 1,433 binary word features, and research category
-- `cora.cites`: directed citation pairs
-- `network_positions.json`: fixed positions for consistent network rendering
-
-The code models the network as undirected for layout and community detection. Each citation pair represents a unique graph edge.
-
-## Requirements
-
-- Python 3.10 or newer
-- `pip` or a Python virtual environment
-
-The Python dependencies are listed in `requirements.txt`.
-
-## Setup
-
-From the project root:
+Use Python 3.10 or later. From the project root, run these commands in PowerShell:
 
 ```powershell
 python -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+.\venv\Scripts\python.exe app.py
 ```
 
-The dataset files and `data/network_positions.json` are already included, so no download or layout generation is required.
+Open [http://127.0.0.1:8053/](http://127.0.0.1:8053/) in your browser. On macOS or Linux, use `python3` to create the environment and `./venv/bin/python` for the remaining commands.
 
-If `data/network_positions.json` needs to be regenerated:
+If the IPv4 address times out on Windows, stop the server with **Ctrl+C** and start it on IPv6 loopback:
 
 ```powershell
-python precompute_layout.py
+.\venv\Scripts\python.exe -c "from app import app; app.run(host='::1', port=8053)"
 ```
 
-## Run Locally
+Then open [http://[::1]:8053/](http://[::1]:8053/).
+
+## Dashboard views
+
+| View | What you can do |
+| --- | --- |
+| **Research Overview** | Read the research question, dataset summary, and study measures. |
+| **Baseline Network** | Explore the full force-directed graph of 2,708 papers and 5,278 unique citation links. |
+| **Interactive Network** | Search by title, year, or ID. Compare category-grouped and force-directed layouts of the same direct neighbors. Click a neighbor in either view to explore it. |
+| **Community Matrix** | Compare the ten largest Louvain communities. Hover for exact citation counts or select a cell to see the paper pairs, linked graph, and grouped category percentages. |
+
+### Try two examples
+
+1. Open **Interactive Network** and search for `Genetic Algorithms in Search`. Paper 35 is Goldberg’s 1989 book and has **168 direct citation neighbors**. Compare the same papers in the grouped and force-directed views.
+2. Open **Community Matrix** and select row **C4**, column **C7**. The cell represents **25 links**. In the citation list, select either of the verified citations to Quinlan’s *Induction of Decision Trees*. The graph highlights the selected link and both papers.
+
+**Between Communities** is the default matrix mode. Its color scale runs from 0 to 25 citation links per cell. Switch to **Full Matrix** to include links within communities.
+
+## Data and methodology
+
+The [LINQS Cora benchmark](https://linqs.org/datasets/) supplies the publication IDs, seven research labels, and citation pairs. The app models citations as undirected links for graph layout and community aggregation. The matrix covers the ten largest Louvain communities, comprising 1,745 papers. Community membership follows citation connectivity and can span multiple research categories.
+
+Paper titles and years were recovered by matching original IDs to [McCallum’s Cora 1.0 archive](https://people.cs.umass.edu/~mccallum/data/). The initial audit recovered 1,855 titles and 1,118 title–year pairs. The bundled metadata includes additional corrections for the verified demo records. Papers with missing titles remain searchable by ID.
+
+Louvain community detection and the spring layout use a fixed seed of `42`. The bundled layout is ready to use. To regenerate it:
 
 ```powershell
-python app.py
+.\venv\Scripts\python.exe precompute_layout.py
 ```
 
-Open `http://127.0.0.1:8052` in a browser.
+## Usability study
 
-The main application is implemented in `app.py`. The Vercel entry point is `api/index.py`.
+Four participants completed 24 trials. Recorded accuracy was 4/4 for the force-directed neighborhood and 2/4 for the grouped view. Both matrix modes scored 3/4. Median time among correct trials was 15 seconds for Between Communities and 30 seconds for Full Matrix. Two participants timed out on citation drill-down, the clearest usability issue in the sessions.
 
-## Project Structure
+These are formative observations. The small sample and variations in the live prompts limit how confidently the differences can be attributed to the views.
 
-```text
-app.py                 Main Dash application and callbacks
-baseline.py            Baseline force-directed visualization
-search.py              Interactive paper search and neighborhood view
-matrix.py              Standalone community matrix application
-matrix_data.py         Top-community matrix construction
-communities.py         Louvain community detection and analysis
-linked_network.py      Linked community subnetwork visualization
-network.py             Cora network construction
-layout.py              Precomputed layout loader
-precompute_layout.py   Spring-layout generator
-data.py                Cora file loader
-api/index.py           Vercel/Dash server entry point
-assets/dashboard.css   Application styles
-data/                  Cora dataset and layout data
-```
+## Project structure
 
-## Research and Reproducibility Notes
-
-- Louvain community detection uses a fixed seed of `42`.
-- The precomputed spring layout uses the same seed for consistent node placement.
-- The dataset's citation files contain paper IDs, but no titles, authors, or publication years.
-- Louvain communities are data-driven and may not align with the seven ground-truth Cora categories.
-- The community matrix summarizes the 10 largest detected communities rather than every community.
-- User study tasks, accuracy measures, completion times, and perceived-difficulty ratings should be collected outside the visualization.
-
-## Standalone Modules
-
-Some visualization modules can also be run independently:
-
-```powershell
-python matrix.py
-python search.py
-python baseline.py
-```
+| Path | Role |
+| --- | --- |
+| [`app.py`](app.py) | Main dashboard, tab layout, and callbacks |
+| [`baseline.py`](baseline.py), [`search.py`](search.py) | Full graph and interactive neighborhood views |
+| [`communities.py`](communities.py), [`matrix_data.py`](matrix_data.py) | Louvain detection and community-level counts |
+| [`matrix.py`](matrix.py), [`linked_network.py`](linked_network.py) | Heatmap, category comparison, and citation drill-down |
+| [`data.py`](data.py), [`network.py`](network.py), [`paper_metadata.py`](paper_metadata.py) | Data loading, graph construction, and bibliographic lookup |
+| [`data/`](data/), [`assets/`](assets/) | Bundled data, graph positions, and dashboard styles |
+| [`api/index.py`](api/index.py) | Vercel server entry point |
